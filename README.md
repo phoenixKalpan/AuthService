@@ -25,7 +25,10 @@ Sessions expire after `auth.session.validity-hours` (default 24).
 | Variable | Purpose |
 |---|---|
 | `DB_URL`, `DB_USER`, `DB_PASSWORD` | MySQL connection |
-| `EUREKA_URL` | Eureka server, default `http://localhost:8761/eureka` |
+| `EUREKA_ENABLED`, `EUREKA_URL` | Set `EUREKA_ENABLED=false` to run without a Eureka server; URL default `http://localhost:8761/eureka` |
+| `AUTH_DEV_BOOTSTRAP` | `true` turns on the local dev bootstrap below (default `false`) |
+| `AUTH_DEV_CLIENT_ID`, `AUTH_DEV_CLIENT_SECRET`, `AUTH_DEV_REDIRECT_URI` | Dev OAuth2 client (default id `dev-client`, redirect `https://oauth.pstmn.io/v1/callback`); the secret is required |
+| `AUTH_DEV_ADMIN_EMAIL`, `AUTH_DEV_ADMIN_PASSWORD` | Optional: create one user with the `ADMIN` role |
 | `AUTH_JWT_PUBLIC_KEY`, `AUTH_JWT_PRIVATE_KEY` | Locations of the PEM signing keys, e.g. `file:/secrets/auth.pub` |
 
 If the signing keys are not set, a temporary key is generated at startup. That is fine for local development,
@@ -36,6 +39,17 @@ Generate a key pair for local testing (keep it out of git):
 openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out auth.key
 openssl rsa -in auth.key -pubout -out auth.pub
 ```
+
+## Local dev bootstrap
+
+A fresh database has no OAuth2 client, so no tokens can be issued. For local development, set
+`AUTH_DEV_BOOTSTRAP=true` and `AUTH_DEV_CLIENT_SECRET` and the service registers one client at startup
+(grant types `authorization_code`, `refresh_token`, `client_credentials`; client secret stored BCrypt-hashed).
+If `AUTH_DEV_ADMIN_EMAIL` and `AUTH_DEV_ADMIN_PASSWORD` are also set, it creates a user with the `ADMIN` role,
+whose access tokens carry `roles: ["ADMIN"]` and can call ProductService's write endpoints.
+
+Both steps skip anything that already exists, so restarts are safe. It is off by default and must never be
+enabled outside local development.
 
 ## Run
 
