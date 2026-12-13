@@ -3,6 +3,7 @@ package org.phoenix13.auth25.Security.Services;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.Module;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import org.phoenix13.auth25.Security.models.Authorization;
 import org.phoenix13.auth25.Security.repository.AuthorizationRepository;
 import org.springframework.dao.DataRetrievalFailureException;
@@ -44,6 +45,15 @@ public class JpaOAuth2AuthorizationService implements OAuth2AuthorizationService
         List<Module> securityModules = SecurityJackson2Modules.getModules(classLoader);
         this.objectMapper.registerModules(securityModules);
         this.objectMapper.registerModule(new OAuth2AuthorizationServerJackson2Module());
+        // The access token stores its claims, including our numeric "userId" claim (a java.lang.Long).
+        // Spring Security's Jackson modules only deserialize allowlisted types, and Long is not on that list,
+        // so reading a stored authorization back (refresh, introspection, userinfo) failed with
+        // "java.lang.Long is not in the allowlist". An explicit mixin marks Long as safe.
+        this.objectMapper.addMixIn(Long.class, LongMixin.class);
+    }
+
+    @JsonDeserialize(as = Long.class)
+    private abstract static class LongMixin {
     }
 
     @Override
